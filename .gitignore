@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Resultados e saidas de teste (nao versionar)
+testes/**/resultados/
+testes/resultados/
+*.png
+*.mp3
+_audio_*.mp3
+
+# Credenciais e configuracao local
+.env
+*.local
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Laboratorio de entrada</title>
+<style>
+  body { font: 14px sans-serif; margin: 0; height: 2400px; background: #fafafa; }
+  #alvo { position: absolute; left: 520px; top: 260px; width: 160px; height: 48px; background: #2a7; color: #fff;
+          border: 0; font-size: 16px; }
+  #campo { position: absolute; left: 120px; top: 260px; width: 300px; height: 32px; font-size: 16px; }
+  #log { display: none; }
+</style>
+</head>
+<body>
+<input id="campo" autocomplete="off">
+<button id="alvo">Clique aqui</button>
+<pre id="log"></pre>
+<script>
+// Registra tudo na propria pagina (mundo principal) e publica em #log (DOM), que o robo le pelo mundo isolado.
+const R = { eventos: [], janela: null };
+const n = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+function reg(e) {
+  const o = { t: n(e.timeStamp), tipo: e.type, trusted: e.isTrusted };
+  if (e instanceof MouseEvent) {
+    Object.assign(o, { cx: n(e.clientX), cy: n(e.clientY), sx: n(e.screenX), sy: n(e.screenY),
+      dsx: n(e.screenX - e.clientX), dsy: n(e.screenY - e.clientY), mx: e.movementX, my: e.movementY,
+      bt: e.button, bts: e.buttons, det: e.detail, cap: e.sourceCapabilities === null ? 'null'
+        : (e.sourceCapabilities ? 'touch=' + e.sourceCapabilities.firesTouchEvents : 'undef'),
+      ox: n(e.offsetX), oy: n(e.offsetY), alvo: e.target && (e.target.id || e.target.tagName) });
+  }
+  if (typeof PointerEvent !== 'undefined' && e instanceof PointerEvent) {
+    Object.assign(o, { pid: e.pointerId, ptype: e.pointerType, pres: n(e.pressure), w: e.width, h: e.height,
+      prim: e.isPrimary, coal: e.getCoalescedEvents ? e.getCoalescedEvents().length : -1,
+      pred: e.getPredictedEvents ? e.getPredictedEvents().length : -1, alt: e.altitudeAngle, az: e.azimuthAngle });
+  }
+  if (e instanceof WheelEvent) Object.assign(o, { dy: n(e.deltaY), dx: n(e.deltaX), dm: e.deltaMode,
+    wdy: e.wheelDeltaY, wd: e.wheelDelta });
+  if (e instanceof KeyboardEvent) Object.assign(o, { key: e.key, code: e.code, kc: e.keyCode, which: e.which,
+    cc: e.charCode, shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, loc: e.location, rep: e.repeat,
+    comp: e.isComposing, ms: e.getModifierState('Shift') });
+  if (e instanceof InputEvent) Object.assign(o, { itype: e.inputType, data: e.data, comp: e.isComposing });
+  if (e instanceof FocusEvent) o.alvo = e.target && (e.target.id || e.target.tagName || 'window');
+  R.eventos.push(o);
+}
+const tipos = ['pointerover','pointerenter','pointerdown','pointermove','pointerrawupdate','pointerup','pointerout',
+  'pointerleave','mouseover','mouseenter','mousemove','mousedown','mouseup','click','dblclick','contextmenu','mouseout',
+  'mouseleave','wheel','keydown','keypress','keyup','beforeinput','input','compositionstart','compositionend','focus',
+  'blur','focusin','focusout','scroll'];
+for (const t of tipos) window.addEventListener(t, reg, { capture: true, passive: true });
+function publicar() {
+  R.janela = { screenX: screenX, screenY: screenY, outerW: outerWidth, outerH: outerHeight, innerW: innerWidth,
+    innerH: innerHeight, dpr: devicePixelRatio, foco: document.hasFocus(), vis: document.visibilityState,
+    scrollY: scrollY, valor: document.getElementById('campo').value };
+  document.getElementById('log').textContent = JSON.stringify(R);
+}
+setInterval(publicar, 100);
+window.addEventListener('message', (m) => { if (m.data === 'limpar') R.eventos = []; });
+</script>
+</body>
+</html>

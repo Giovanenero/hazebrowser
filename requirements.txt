@@ -1,0 +1,6 @@
+# Dependencia unica da biblioteca
+websocket-client>=1.6
+
+# Opcionais, so para alguns testes:
+#   httpx          -> testes de bisseccao
+#   faster-whisper -> desafio de audio do reCAPTCHA (testes/t_recaptcha_audio.py)
