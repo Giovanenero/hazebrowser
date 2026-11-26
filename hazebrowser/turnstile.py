@@ -1,6 +1,6 @@
 """Passa o Turnstile do Cloudflare com o motor proprio: UM clique real no checkbox (Input.* pelo CDP, isTrusted=true,
-mouse em bezier do nucleo), espera o token. Nao forja token nem usa solver externo - mesma ideia do TRF4_V2/turnstile.py
-e do TRF2/autenticacao.py, mas sobre o Chrome real controlado por CDP limpo (sem Runtime.enable).
+mouse em bezier do nucleo), espera o token. Nao forja token nem usa solver externo; age sobre o Chrome real
+controlado por CDP limpo (sem Runtime.enable).
 
 O desafio fica num iframe de outra origem (challenges.cloudflare.com). O motor ja o enxerga como frame; para o clique,
 porem, basta a posicao do WIDGET na pagina (o div.cf-turnstile / [data-sitekey]): o checkbox renderiza no canto

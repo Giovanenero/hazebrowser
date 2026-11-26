@@ -2,10 +2,10 @@
 
 | Cenário | Resultado |
 |---|---|
-| eproc TRF2 (Cloudflare Turnstile real), digitação humana | ~26 s por consulta (robô de produção com Patchright: ~11 s) |
-| eproc TRF2, digitação rápida | ~11,5 s por consulta (empata com produção) |
-| Registro público, 1 janela, IP direto | 13–15 s por consulta abrindo página nova; ~5 s reaproveitando a janela |
-| Registro público, 5 janelas, 5 proxies | 18,6 a 29,7 consultas por minuto, 100% de resposta |
+| Portal com Cloudflare Turnstile real, digitação humana | ~26 s por consulta |
+| Portal com Cloudflare Turnstile real, digitação rápida | ~11,5 s por consulta |
+| Registro público com reCAPTCHA, 1 janela, IP direto | 13–15 s por consulta abrindo página nova; ~5 s reaproveitando a janela |
+| Registro público com reCAPTCHA, 5 janelas, 5 proxies | 18,6 a 29,7 consultas por minuto, 100% de resposta |
 
 Onde o tempo vai:
 

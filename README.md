@@ -12,10 +12,10 @@ from hazebrowser import Navegador
 
 with Navegador() as nav:
     aba = nav.aba
-    aba.ir("https://exemplo.gov.br/consulta")
-    aba.digitar("#cnj", "0001234-56.2020.4.05.8100")
-    aba.teclado.tecla("Tab")              # em formulário, Tab/Enter rende menos suspeita que clicar em tudo
-    aba.selecionar("#tipo", texto="Precatório")
+    aba.ir("https://exemplo.com/busca")
+    aba.digitar("#documento", "12345678900")   # campo com máscara funciona (são teclas reais)
+    aba.teclado.tecla("Tab")                   # Tab/Enter rende menos suspeita que clicar em tudo
+    aba.selecionar("#tipo", texto="Opção A")
     aba.clicar("button[type=submit]")
     aba.esperar("#resultado")
     print(aba.texto("#resultado"))
@@ -61,7 +61,7 @@ Referência completa de classes e métodos: [docs/referencia-api.md](docs/refere
 ```python
 Navegador(digitacao="humana")   # padrão: ritmo de pessoa, ~0,2 s por caractere
 Navegador(digitacao="rapida")   # as mesmas teclas de verdade, sem pausa
-aba.digitar("#cnj", cnj, modo="rapida")   # troca só nesta chamada
+aba.digitar("#documento", valor, modo="rapida")   # troca só nesta chamada
 ```
 
 A rápida economiza tempo; a máscara de campo continua funcionando (são teclas reais). Antibot que mede ritmo de
@@ -117,11 +117,10 @@ MP3 pelo próprio frame e chama `transcrever(mp3_bytes) -> texto`. O transcritor
 
 | Arquivo | O que faz |
 |---|---|
-| `testes/t_funcional.py` | página local: select, upload, máscara de CNJ, shadow DOM fechado, iframe, âncora |
+| `testes/t_funcional.py` | página local: select, upload, máscara de campo, shadow DOM fechado, iframe, âncora |
 | `testes/t_fingerprint_scan.py` | fingerprint-scan.com/behavior, nota 0–100 |
 | `testes/t_bateria_sites.py` | deviceandbrowserinfo, Sannysoft, CreepJS, BrowserScan, BotD |
 | `testes/t_headless_identidade.py` | o que muda entre janela e headless |
-| `testes/t_trf2_eproc.py` | consulta pública com Cloudflare Turnstile real |
 | `testes/t_recaptcha_audio.py` | demonstração do reCAPTCHA do Google: caixinha + áudio |
 | `testes/laboratorio/` | comparação CDP × Windows evento a evento, métricas de comportamento |
 | `testes/sandbox/` | rodar a bateria dentro do Windows Sandbox |

@@ -28,7 +28,7 @@ e solto um pouco depois, pausas maiores depois de espaço e pontuação, e pausa
 
 A rápida continua emitindo **teclas reais** (keydown/keypress/keyup), então máscara de campo funciona; ela só
 perde o ritmo humano. Escolha na sessão inteira (`Navegador(digitacao="rapida")`), numa chamada
-(`aba.digitar(..., modo="rapida")`) ou trocando `nav.digitacao`. Medido: um CNJ de 25 caracteres sai em 0,5 s
+(`aba.digitar(..., modo="rapida")`) ou trocando `nav.digitacao`. Medido: um texto de ~25 caracteres sai em 0,5 s
 na rápida (≈5 s na humana).
 
 ## As duas saídas

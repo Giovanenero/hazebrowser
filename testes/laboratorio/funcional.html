@@ -4,17 +4,17 @@
 <style>body{font:14px sans-serif;padding:20px} section{margin:14px 0} #longe{margin-top:1600px}</style></head>
 <body>
 <section><label>Tipo <select id="tipo"><option value="">--</option><option value="rpv">RPV</option>
-  <option value="prc">Precatório</option><option value="ofi">Ofício</option></select></label></section>
+  <option value="a">Opção A</option><option value="b">Opção B</option></select></label></section>
 <section><input type="file" id="arq"> <span id="arq_nome"></span></section>
-<section><input id="cnj" placeholder="CNJ"></section>
+<section><input id="documento" placeholder="Documento"></section>
 <section><div id="host"></div></section>
 <section><iframe id="ifr" srcdoc="<input id='dentro'><button id='bdentro' onclick=&quot;this.textContent='ok'&quot;>ir</button>" width="400" height="60"></iframe></section>
 <section><a id="ancora" href="#secao2">ir para secao 2</a></section>
 <section id="longe"><button id="botao_longe" onclick="this.textContent='clicado'">longe</button></section>
 <div id="secao2">secao 2</div>
 <script>
-// mascara de CNJ (reformata a cada tecla, como nos tribunais)
-document.getElementById('cnj').addEventListener('input', e => {
+// mascara de campo (reformata a cada tecla, como em muitos formularios)
+document.getElementById('documento').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g, '').slice(0, 20);
   const p = [d.slice(0,7), d.slice(7,9), d.slice(9,13), d.slice(13,14), d.slice(14,16), d.slice(16,20)];
   let s = p[0]; if (d.length > 7) s += '-' + p[1]; if (d.length > 9) s += '.' + p[2];

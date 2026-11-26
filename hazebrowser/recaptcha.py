@@ -47,7 +47,7 @@ def pediu_imagens(aba) -> bool:
 
 
 def _bframe(aba):
-    """O bframe VISIVEL. MEDIDO 25/11 no CNA da OAB: a pagina tem dois reCAPTCHAs (o invisivel, sempre carregado,
+    """O bframe VISIVEL. MEDIDO em um site com dois reCAPTCHAs na pagina (o invisivel, sempre carregado,
     e o da caixinha do aviso), cada um com o seu bframe; pegar o primeiro levava ao do invisivel (escondido): o
     clique no fone nao fazia nada e o audio nunca aparecia."""
     try:
@@ -122,7 +122,7 @@ def resolver_audio(aba, transcrever, tentativas: int = 3, log=None) -> str:
                 if _erro_resposta(q):
                     errou = True
                     break
-                # MEDIDO 25/11 no CNA da OAB: aceita a resposta, o site fecha o aviso e refaz a pesquisa na hora;
+                # MEDIDO em um site que, ao aceitar a resposta, fecha o aviso e refaz a pesquisa na hora;
                 # a caixinha some junto e o 'marcada' nunca ve o check. Desafio fechado sem erro = aceito.
                 if not pediu_imagens(aba) and not caixa(aba):
                     escrever(f"audio {n}: aceito (o site fechou o desafio)")

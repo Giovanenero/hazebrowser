@@ -1,5 +1,5 @@
 """Testes funcionais do motor numa pagina local (testes/laboratorio/funcional.html):
-<select>, envio de arquivo, mascara de CNJ, shadow DOM fechado, iframe, ancora (#), elemento fora da tela.
+<select>, envio de arquivo, mascara de campo, shadow DOM fechado, iframe, ancora (#), elemento fora da tela.
 
 Uso: python testes/t_funcional.py
 """
@@ -32,7 +32,7 @@ with Navegador() as nav:
     aba.ir(PAGINA)
 
     def selecionar():
-        aba.selecionar("#tipo", texto="Precatório")
+        aba.selecionar("#tipo", texto="Opção A")
         v = aba.valor("#tipo")
         return v == "prc" and aba.principal.atributo("#tipo", "data-trusted") == "true", v
 
@@ -46,20 +46,20 @@ with Navegador() as nav:
         return t == "hazebrowser_teste.txt:3 T", t
 
     def mascara():
-        aba.digitar("#cnj", "00012345620204058100")
-        v = aba.valor("#cnj")
+        aba.digitar("#documento", "00012345620204058100")
+        v = aba.valor("#documento")
         return v == "0001234-56.2020.4.05.8100", v
 
     def limpar_e_redigitar():
-        aba.digitar("#cnj", "11111112222333344445")
-        v = aba.valor("#cnj")
+        aba.digitar("#documento", "11111112222333344445")
+        v = aba.valor("#documento")
         return v == "1111111-22.2233.3.34.4445", v
 
     def mascara_rapida():
         t = time.time()
-        aba.digitar("#cnj", "00012345620204058100", modo="rapida")
-        s, v = time.time() - t, aba.valor("#cnj")
-        aba.digitar("#cnj", "00012345620204058100")        # padrao do Navegador (humana), para comparar
+        aba.digitar("#documento", "00012345620204058100", modo="rapida")
+        s, v = time.time() - t, aba.valor("#documento")
+        aba.digitar("#documento", "00012345620204058100")        # padrao do Navegador (humana), para comparar
         s_h = time.time() - t - s
         return v == "0001234-56.2020.4.05.8100" and s < s_h, (v, f"rapida {s:.1f}s x humana {s_h:.1f}s")
 
@@ -88,8 +88,8 @@ with Navegador() as nav:
         aba.clicar("#botao_longe")              # rola ate o elemento e clica
         return aba.texto("#botao_longe") == "clicado", aba.texto("#botao_longe")
 
-    for nome, f in [("selecionar <select>", selecionar), ("enviar arquivo", arquivo), ("mascara CNJ", mascara),
-                    ("apagar e redigitar", limpar_e_redigitar), ("mascara CNJ rapida", mascara_rapida),
+    for nome, f in [("selecionar <select>", selecionar), ("enviar arquivo", arquivo), ("mascara de campo", mascara),
+                    ("apagar e redigitar", limpar_e_redigitar), ("mascara de campo rapida", mascara_rapida),
                     ("maiusculas rapida", maiusculas_rapida), ("shadow DOM fechado", sombra_fechada),
                     ("iframe", iframe), ("ancora #", ancora), ("elemento fora da tela", fora_da_tela)]:
         caso(nome, f)

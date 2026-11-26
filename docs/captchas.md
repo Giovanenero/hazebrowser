@@ -14,8 +14,8 @@ if turnstile.passar(aba):          # espera o token; se não vier, clica no chec
 
 Muitos Turnstile validam sozinhos (passivos), então o motor tenta ler o token **antes** de clicar. Para o
 clique, basta a posição do **widget** na página (`div.cf-turnstile` / `[data-sitekey]`): o checkbox renderiza no
-canto esquerdo-centro dele, sem precisar entrar no iframe do Cloudflare. Medido na consulta pública do eproc
-TRF2: validou sozinho em 6 de 6, sem clique.
+canto esquerdo-centro dele, sem precisar entrar no iframe do Cloudflare. Medido num portal público protegido por
+Turnstile: validou sozinho em 6 de 6, sem clique.
 
 ## reCAPTCHA v2 — `recaptcha.clicar_caixinha(aba, transcrever=f)`
 

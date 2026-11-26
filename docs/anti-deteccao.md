@@ -26,6 +26,6 @@ página, mas a página não vê nada dele. A **única** exceção é `aba.js_pag
 
 - fingerprint-scan/behavior: de 40 para **0–5** com janela normal.
 - Sannysoft, CreepJS, BrowserScan, BotD: **sem alerta**.
-- Cloudflare Turnstile real (consulta pública do eproc TRF2): validou sozinho, sem clique.
+- Cloudflare Turnstile real (um portal público protegido por Turnstile): validou sozinho, sem clique.
 - Resíduo: ainda sobram ~5 pontos de "comportamento" no fingerprint-scan quando o motor clica em cada campo; com
   Tab/Enter quase zera. A regra exata do detector não foi identificada.

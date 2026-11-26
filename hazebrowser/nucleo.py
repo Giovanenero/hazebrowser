@@ -68,7 +68,7 @@ class Conexao:
         self.vivo = True
         # eventos vao para outra thread: um ouvinte que chama chamar() (ex.: _ao_anexar -> setAutoAttach no iframe)
         # rodando na thread leitora travava a leitura das respostas ate o timeout. MEDIDO 25/11: toda pagina com
-        # iframe de outra origem (Turnstile do eproc TRF2, BrowserScan) parava 30 s; Turnstile ia de ~4 s para ~33 s.
+        # iframe de outra origem (um Cloudflare Turnstile, uma pagina de deteccao) parava 30 s; Turnstile ia de ~4 s para ~33 s.
         self._eventos: queue.Queue = queue.Queue()
         threading.Thread(target=self._ler, daemon=True, name="cdp-leitor").start()
         threading.Thread(target=self._despachar, daemon=True, name="cdp-eventos").start()
@@ -443,7 +443,7 @@ class Quadro:
             self.aba.teclado.tecla("Escape")
             raise ErroCDP(f"opcao {texto or valor!r} nao existe em {seletor!r}")
         atual = max(info["atual"], 0)
-        # MEDIDO 25/11 (CNA da OAB, 5 navegadores em paralelo): 2 de 100 selecoes pararam antes (setas perdidas
+        # MEDIDO com 5 navegadores em paralelo: 2 de 100 selecoes pararam antes (setas perdidas
         # enquanto a lista abria). Uma pessoa olha, reabre e corrige; aqui ate 2 correcoes.
         for tentativa in range(3):
             if tentativa:
@@ -844,7 +844,7 @@ class Aba:
 
         arv = self.nav.con.chamar("Page.getFrameTree", {}, self.sessao)["frameTree"]
         andar(arv, self.sessao, None)
-        # MEDIDO 25/11 (Chrome 157, reCAPTCHA do google.com dentro do cna.oab.org.br): o Page.getFrameTree da pagina
+        # MEDIDO 25/11 (Chrome 157, reCAPTCHA do google.com dentro de um site de terceiro): o Page.getFrameTree da pagina
         # NAO lista os iframes de outro processo; so o auto-attach os ve. Sem isto, aba.quadro('bframe') nunca
         # achava o desafio do reCAPTCHA em site de terceiro (na demo do proprio google.com, mesmo processo, achava).
         # Pendura cada um no frame pai (parentFrameId) ou, sem ele, na raiz da sessao que o anexou.
@@ -1086,7 +1086,7 @@ class Navegador:
             # classico de proxy em antibot
             cmd.append("--force-webrtc-ip-handling-policy=disable_non_proxied_udp")
         elif os.environ.get("HAZE_SEM_PROXY"):
-            # rede da empresa anuncia proxy por WPAD (proxy.recall.lan, pede login do dominio); em VM/Sandbox sem
+            # uma rede pode anunciar proxy por WPAD (um proxy corporativo que pede login de dominio); em VM/Sandbox sem
             # dominio o Chrome falha com ERR_INVALID_AUTH_CREDENTIALS. Esta variavel faz sair direto.
             cmd.append("--no-proxy-server")
         if idioma:                                           # idioma do navegador inteiro (pagina e worker iguais)

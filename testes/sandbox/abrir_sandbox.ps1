@@ -1,7 +1,7 @@
 # Gera o hazebrowser.wsb com os caminhos deste PC e abre o Windows Sandbox, que roda os testes sozinho.
 # Pre-requisito (uma vez, como administrador, e reiniciar):
 #   Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All
-# Uso: powershell -ExecutionPolicy Bypass -File MOTOR_CDP\testes\sandbox\abrir_sandbox.ps1 [-Script diagnostico_rede.cmd]
+# Uso: powershell -ExecutionPolicy Bypass -File testes\sandbox\abrir_sandbox.ps1 [-Script diagnostico_rede.cmd]
 param([string]$Script = "rodar_dentro.cmd")
 $ErrorActionPreference = "Stop"
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
