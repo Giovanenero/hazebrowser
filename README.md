@@ -26,7 +26,7 @@ with Navegador() as nav:
 Navegadores de automação prontos (Playwright, Selenium) são reconhecidos pelos detectores de robô. Alternativas
 que passam (Patchright, CloakBrowser, Camoufox) têm custo: Chromium modificado, perfil próprio, dependências
 pesadas. O `hazebrowser` fica no **Chrome oficial** e controla exatamente o que é enviado ao navegador, seguindo
-um conjunto de regras — cada uma medida contra detectores reais (ver [docs/anti-deteccao.md](docs/anti-deteccao.md)).
+um conjunto de regras — cada uma medida contra detectores reais (ver [docs/anti-deteccao.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/anti-deteccao.md)).
 
 ## Instalação
 
@@ -56,7 +56,7 @@ Navegador  ── abre o chrome.exe com porta de depuração; um websocket para 
 - **Quadro**: um frame. `aba.principal` é o frame de cima; `aba.quadro(url_contem=...)` acha um iframe (inclusive
   de outra origem, como reCAPTCHA ou Turnstile) e oferece os mesmos métodos.
 
-Referência completa de classes e métodos: [docs/referencia-api.md](docs/referencia-api.md).
+Referência completa de classes e métodos: [docs/referencia-api.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/referencia-api.md).
 
 ## Digitação: humana ou rápida
 
@@ -67,7 +67,7 @@ aba.digitar("#documento", valor, modo="rapida")   # troca só nesta chamada
 ```
 
 A rápida economiza tempo; a máscara de campo continua funcionando (são teclas reais). Antibot que mede ritmo de
-digitação pode notar a rápida. Ver [docs/entrada-mouse-teclado.md](docs/entrada-mouse-teclado.md).
+digitação pode notar a rápida. Ver [docs/entrada-mouse-teclado.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/entrada-mouse-teclado.md).
 
 ## Duas saídas de entrada
 
@@ -85,7 +85,7 @@ Navegador(proxy="http://usuario:senha@host:porta")
 
 O Chrome não aceita senha na flag de proxy; o motor sobe um repassador local em `127.0.0.1` que injeta a senha,
 sem interceptar as requisições da página. Com proxy, o WebRTC fica restrito ao proxy (não vaza o IP real).
-Ver [docs/proxy.md](docs/proxy.md).
+Ver [docs/proxy.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/proxy.md).
 
 ## Identidades (várias pessoas na mesma máquina)
 
@@ -100,7 +100,7 @@ with Navegador(identidade=ident) as nav:
 Cada identidade guarda o próprio perfil, proxy, idioma, fuso, janela, navegador (Chrome ou Edge) e o **jeito de
 mexer e digitar**, sempre igual entre as sessões dela e diferente das outras. Nada do fingerprint é falsificado;
 por isso o hardware (canvas, WebGL, fontes) continua o mesmo entre identidades da mesma máquina. Medições em
-[docs/identidades.md](docs/identidades.md).
+[docs/identidades.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/identidades.md).
 
 ## Chrome ou Edge
 
@@ -122,23 +122,23 @@ recaptcha.clicar_caixinha(aba, transcrever=f)       # reCAPTCHA v2: caixinha e, 
 
 O reCAPTCHA v2 usa o caminho de **áudio** (acessibilidade) quando o Google exige imagens: clica no fone, baixa o
 MP3 pelo próprio frame e chama `transcrever(mp3_bytes) -> texto`. O transcritor não faz parte da biblioteca
-(nos testes é o faster-whisper local). Ver [docs/captchas.md](docs/captchas.md).
+(nos testes é o faster-whisper local). Ver [docs/captchas.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/captchas.md).
 
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
-| [docs/arquitetura.md](docs/arquitetura.md) | como as peças se encaixam, a conexão, o ciclo de vida |
-| [docs/referencia-api.md](docs/referencia-api.md) | **todas as classes e métodos**, com assinatura e descrição |
-| [docs/entrada-mouse-teclado.md](docs/entrada-mouse-teclado.md) | planos humanos, modos de digitação, as duas saídas |
-| [docs/anti-deteccao.md](docs/anti-deteccao.md) | as regras do motor, cada uma medida |
-| [docs/identidades.md](docs/identidades.md) | identidades, estilo por pessoa, fuso, coerência IP × fuso, Edge |
-| [docs/proxy.md](docs/proxy.md) | o repassador local, formatos, WebRTC |
-| [docs/captchas.md](docs/captchas.md) | Turnstile e reCAPTCHA v2 (caixinha + áudio) |
-| [docs/paralelo.md](docs/paralelo.md) | várias sessões ao mesmo tempo, limites |
-| [docs/headless-e-vm.md](docs/headless-e-vm.md) | headless, Windows Sandbox, VM |
-| [docs/desempenho.md](docs/desempenho.md) | tempos medidos |
-| [docs/defeitos-corrigidos.md](docs/defeitos-corrigidos.md) | os bugs achados e como foram resolvidos |
+| [docs/arquitetura.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/arquitetura.md) | como as peças se encaixam, a conexão, o ciclo de vida |
+| [docs/referencia-api.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/referencia-api.md) | **todas as classes e métodos**, com assinatura e descrição |
+| [docs/entrada-mouse-teclado.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/entrada-mouse-teclado.md) | planos humanos, modos de digitação, as duas saídas |
+| [docs/anti-deteccao.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/anti-deteccao.md) | as regras do motor, cada uma medida |
+| [docs/identidades.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/identidades.md) | identidades, estilo por pessoa, fuso, coerência IP × fuso, Edge |
+| [docs/proxy.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/proxy.md) | o repassador local, formatos, WebRTC |
+| [docs/captchas.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/captchas.md) | Turnstile e reCAPTCHA v2 (caixinha + áudio) |
+| [docs/paralelo.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/paralelo.md) | várias sessões ao mesmo tempo, limites |
+| [docs/headless-e-vm.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/headless-e-vm.md) | headless, Windows Sandbox, VM |
+| [docs/desempenho.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/desempenho.md) | tempos medidos |
+| [docs/defeitos-corrigidos.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/defeitos-corrigidos.md) | os bugs achados e como foram resolvidos |
 
 ## Testes
 
@@ -159,17 +159,17 @@ python testes/t_funcional.py        # precisa do Chrome instalado
 
 ## Exemplos
 
-Em [exemplos/](exemplos/): uso básico, várias sessões em paralelo e reCAPTCHA por áudio.
+Em [exemplos/](https://github.com/Giovanenero/hazebrowser/tree/main/exemplos/): uso básico, várias sessões em paralelo e reCAPTCHA por áudio.
 
 ## Limitações conhecidas
 
 - A rolagem pelo CDP não é animada (o CDP não tem o parâmetro; o modo sistema anima).
-- Headless é detectável (ver [docs/headless-e-vm.md](docs/headless-e-vm.md)); prefira janela visível.
+- Headless é detectável (ver [docs/headless-e-vm.md](https://github.com/Giovanenero/hazebrowser/blob/main/docs/headless-e-vm.md)); prefira janela visível.
 - O layout real de teclado e o modo `sistema` dependem do Windows.
 
 ## Licença
 
-MIT — ver [LICENSE](LICENSE).
+MIT — ver [LICENSE](https://github.com/Giovanenero/hazebrowser/blob/main/LICENSE).
 
 ## Aviso legal
 
