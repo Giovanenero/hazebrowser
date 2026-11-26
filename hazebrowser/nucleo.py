@@ -4,7 +4,8 @@ Regras de projeto (cada uma medida; ver docs/anti-deteccao.md):
 - NUNCA chama Runtime.enable (e o que o detector usa para ver o CDP).
 - JavaScript so roda em MUNDO ISOLADO (Page.createIsolatedWorld): a pagina nao ve variaveis nem funcoes nossas.
   Excecao explicita e documentada: Aba.js_pagina (le uma global da pagina; use so depois da parte sensivel).
-- Nada de emulacao de viewport, idioma ou user-agent: janela real, Chrome real.
+- Nada de emulacao de viewport, idioma ou user-agent: janela real, Chrome real. Unica emulacao opcional: o fuso
+  (fuso=), porque a variavel TZ nao funciona no Windows; medida sem alerta nos detectores (docs/identidades.md).
 - Clique e teclado com comportamento humano (humano.py), por uma de duas saidas:
     entrada="cdp"     -> Input.* do CDP (isTrusted=true; varias sessoes em paralelo)
     entrada="sistema" -> SendInput do Windows (cursor e teclado reais; 1 sessao por vez, janela na frente)
@@ -43,7 +44,29 @@ CHROME_PADRAO = [
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
     "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ]
+EDGE_PADRAO = [
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    "/usr/bin/microsoft-edge", "/usr/bin/microsoft-edge-stable",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+]
+NAVEGADORES = {"chrome": CHROME_PADRAO, "edge": EDGE_PADRAO}
+
+
+def achar_executavel(navegador: str = "auto") -> str | None:
+    """Caminho do navegador instalado. 'auto': Chrome e, se nao houver, Edge (que vem em todo Windows)."""
+    ordem = ["chrome", "edge"] if navegador == "auto" else [navegador]
+    for nome in ordem:
+        if nome not in NAVEGADORES:
+            raise ValueError(f"navegador deve ser 'auto', 'chrome' ou 'edge', veio {navegador!r}")
+        achado = next((c for c in NAVEGADORES[nome] if os.path.exists(c)), None)
+        if achado:
+            return achado
+    return None
+
+
 GRUPO = "motor"      # objectGroup dos objetos que pegamos no mundo isolado (liberados em lote)
 
 
@@ -67,7 +90,7 @@ class Conexao:
         self._trava = threading.Lock()
         self.vivo = True
         # eventos vao para outra thread: um ouvinte que chama chamar() (ex.: _ao_anexar -> setAutoAttach no iframe)
-        # rodando na thread leitora travava a leitura das respostas ate o timeout. MEDIDO 25/11: toda pagina com
+        # rodando na thread leitora travava a leitura das respostas ate o timeout. Medido: toda pagina com
         # iframe de outra origem (um Cloudflare Turnstile, uma pagina de deteccao) parava 30 s; Turnstile ia de ~4 s para ~33 s.
         self._eventos: queue.Queue = queue.Queue()
         threading.Thread(target=self._ler, daemon=True, name="cdp-leitor").start()
@@ -193,7 +216,10 @@ def _estavel(f, tentativas=10):
     """Mesma caixa em duas leituras seguidas (elemento parou de se mover)."""
     a = f()
     for _ in range(tentativas):
-        time.sleep(0.05)
+        # Medido (Chrome/Edge 158): 0,03 s ja detecta o elemento parado tao bem quanto 0,05 s (mesma
+        # cobertura numa pagina com transicao CSS de 150 ms: continua pegando a 2a ou 3a leitura); poupa
+        # ~20 ms por clique SEM mudar nada que o site ve (e so o intervalo do NOSSO polling, invisivel ao CDP).
+        time.sleep(0.03)
         b = f()
         if a and b and abs(a["x"] - b["x"]) < 1 and abs(a["y"] - b["y"]) < 1:
             return b
@@ -373,10 +399,12 @@ class Quadro:
                     return c
             except ErroCDP:
                 pass
-            time.sleep(0.2)
+            # este sleep e so o NOSSO polling (nunca um evento no navegador) - encurtar so reduz o
+            # atraso para perceber que o elemento ja apareceu, sem mudar nada visivel ao site.
+            time.sleep(0.08)
         raise Tempo(f"elemento {seletor!r} nao apareceu em {timeout}s ({self.url[:80]})")
 
-    def esperar_js(self, expressao: str, timeout: float = 15, intervalo: float = 0.25):
+    def esperar_js(self, expressao: str, timeout: float = 15, intervalo: float = 0.1):
         fim = time.time() + timeout
         while time.time() < fim:
             try:
@@ -397,11 +425,11 @@ class Quadro:
             raise ErroCDP(f"elemento {seletor!r} desabilitado")
         fim = time.time() + esperar_livre
         while c.get("coberto") and time.time() < fim:      # aviso de cookie, carregando...: espera sair
-            time.sleep(0.2)
+            time.sleep(0.08)
             c = self.caixa(seletor, indice) or c
         if c.get("coberto"):
             raise ErroCDP(f"elemento {seletor!r} coberto por {c['coberto']}")
-        x, y = humano.ponto_no_alvo(c)
+        x, y = humano.ponto_no_alvo(c, self.aba.nav.estilo)
         self.aba.mouse.clicar(x, y, largura_alvo=c["w"])
         return c
 
@@ -511,7 +539,7 @@ class SaidaCDP:
     def _m(self, p):
         self.aba.nav.con.chamar("Input.dispatchMouseEvent", p, self.aba.sessao)
 
-    # MEDIDO 24/11 (laboratorio/comparar_entrada.py): mouse real da pressure=0.5 com botao apertado e 0 solto;
+    # Medido (laboratorio/comparar_entrada.py): mouse real da pressure=0.5 com botao apertado e 0 solto;
     # o CDP da 0 sempre, a menos que passemos force.
     def mover(self, x, y, botoes=0, mods=0):
         self._m({"type": "mouseMoved", "x": x, "y": y, "buttons": botoes, "modifiers": mods,
@@ -581,7 +609,7 @@ class SaidaSistema:
         zoom = dpr / esc
         alvo = ((est[0] + cx * zoom) * esc, (est[1] + cy * zoom) * esc)
         ox, oy = self.s.cursor()
-        for (x, y, dt) in humano.trajetoria(ox, oy, *alvo, largura_alvo=200):
+        for (x, y, dt) in humano.trajetoria(ox, oy, *alvo, largura_alvo=200, e=self.aba.nav.estilo):
             self.s.mover_para(x, y)
             time.sleep(dt / 1000)
         time.sleep(0.12)
@@ -647,13 +675,17 @@ class Mouse:
     def _s(self):
         return self.aba.saida
 
+    @property
+    def _e(self) -> humano.Estilo:
+        return self.aba.nav.estilo
+
     def _pegar_mouse(self):
         """Mao voltando do teclado para o mouse: um deslocamento curto e uma pausa antes de mirar.
-        MEDIDO 24/11 (fingerprint-scan, 4 rodadas): NAO mudou a nota; fica por ser o gesto humano normal."""
+        Medido (fingerprint-scan, 4 rodadas): NAO mudou a nota; fica por ser o gesto humano normal."""
         ang = random.uniform(0, 2 * math.pi)
         d = random.uniform(6, 30)
         alvo = (self.x + math.cos(ang) * d, self.y + math.sin(ang) * d)
-        self._percorrer(humano.trajetoria(self.x, self.y, *alvo, largura_alvo=60, sem_pressa=True))
+        self._percorrer(humano.trajetoria(self.x, self.y, *alvo, largura_alvo=60, sem_pressa=True, e=self._e))
         self.x, self.y = alvo
         time.sleep(random.lognormvariate(-1.6, 0.45))          # ~200 ms olhando para onde ir
 
@@ -662,7 +694,7 @@ class Mouse:
         self._s.pronto()
         if self.pegar_mouse and time.time() - self.ultimo_mov > 1.0 and self.ultimo_mov:
             self._pegar_mouse()
-        self._percorrer(humano.trajetoria(self.x, self.y, x, y, largura_alvo, sem_pressa), botoes)
+        self._percorrer(humano.trajetoria(self.x, self.y, x, y, largura_alvo, sem_pressa, self._e), botoes)
         self.x, self.y = x, y
 
     def _percorrer(self, pontos, botoes=0):
@@ -680,10 +712,10 @@ class Mouse:
 
     def clicar(self, x, y, largura_alvo: float = 40, botao: str = "left", duplo: bool = False):
         self.mover(x, y, largura_alvo)
-        time.sleep(humano.espera_antes_clique())
+        time.sleep(humano.espera_antes_clique(self._e))
         for vez in (1, 2) if duplo else (1,):
             self._s.apertar(x, y, botao, vez)
-            time.sleep(humano.tempo_botao_apertado())
+            time.sleep(humano.tempo_botao_apertado(self._e))
             self._s.soltar(x, y, botao, vez)
             if duplo and vez == 1:
                 time.sleep(random.uniform(0.07, 0.14))
@@ -701,11 +733,11 @@ class Mouse:
 
     def arrastar(self, x0, y0, x1, y1):
         self.mover(x0, y0)
-        time.sleep(humano.espera_antes_clique())
+        time.sleep(humano.espera_antes_clique(self._e))
         self._s.apertar(x0, y0)
         time.sleep(random.uniform(0.08, 0.18))
         self._s.pronto()
-        self._percorrer(humano.trajetoria(x0, y0, x1, y1, 30), botoes=1)
+        self._percorrer(humano.trajetoria(x0, y0, x1, y1, 30, e=self._e), botoes=1)
         self.x, self.y = x1, y1
         time.sleep(random.uniform(0.05, 0.12))
         self._s.soltar(x1, y1)
@@ -735,7 +767,7 @@ class Teclado:
         self._s.pronto()
         g = self.layout.especial(nome)
         self._s.tecla(g, True, mods)
-        time.sleep(random.lognormvariate(-2.5, 0.25))           # ~80 ms apertada
+        time.sleep(humano.tempo_tecla_apertada(self.aba.nav.estilo))   # ~80 ms apertada
         self._s.tecla(g, False, mods)
 
     def atalho(self, modificador: str, letra: str):
@@ -774,7 +806,7 @@ class Teclado:
                 j += 1
             if j > i:
                 self._executar(humano.plano_rapido(blocos[i:j]) if rapida
-                               else humano.plano_digitacao(blocos[i:j], ritmo))
+                               else humano.plano_digitacao(blocos[i:j], ritmo, self.aba.nav.estilo))
             if j < len(blocos):
                 log.info("caractere %r sem tecla no layout: insercao direta", blocos[j])
                 self._s.inserir(blocos[j])
@@ -810,6 +842,7 @@ class Aba:
             # a pagina se ve com foco mesmo com outra janela na frente: teclado chegando numa pagina sem foco
             # (document.hasFocus() false) nao acontece com gente
             nav.con.chamar("Emulation.setFocusEmulationEnabled", {"enabled": True}, self.sessao)
+        nav._aplicar_fuso(self.sessao)
         self._auto_attach(self.sessao)
 
     def _auto_attach(self, sessao):
@@ -844,7 +877,7 @@ class Aba:
 
         arv = self.nav.con.chamar("Page.getFrameTree", {}, self.sessao)["frameTree"]
         andar(arv, self.sessao, None)
-        # MEDIDO 25/11 (Chrome 157, reCAPTCHA do google.com dentro de um site de terceiro): o Page.getFrameTree da pagina
+        # Medido (Chrome 157, reCAPTCHA do google.com dentro de um site de terceiro): o Page.getFrameTree da pagina
         # NAO lista os iframes de outro processo; so o auto-attach os ve. Sem isto, aba.quadro('bframe') nunca
         # achava o desafio do reCAPTCHA em site de terceiro (na demo do proprio google.com, mesmo processo, achava).
         # Pendura cada um no frame pai (parentFrameId) ou, sem ele, na raiz da sessao que o anexou.
@@ -890,7 +923,7 @@ class Aba:
                 return q
             if time.time() > fim:
                 raise Tempo(f"frame com {url_contem or nome!r} nao apareceu")
-            time.sleep(0.25)
+            time.sleep(0.08)
 
     def iframe_visivel(self, q: Quadro) -> bool:
         con = self.nav.con
@@ -968,7 +1001,7 @@ class Aba:
                     return
             except (ErroCDP, Tempo):
                 pass
-            time.sleep(0.2)
+            time.sleep(0.08)      # so o nosso polling; nao e visivel ao site (ver nota em Quadro.esperar)
         raise Tempo(f"pagina nao carregou em {timeout}s")
 
     def esperar_responder(self, timeout: float = 120, folga: float = 2.0):
@@ -1031,26 +1064,49 @@ class Navegador:
     perfil: pasta de perfil persistente (None = temporaria, apagada no fechar).
     janela: tamanho da janela real (nao e emulacao).
     proxy: 'http://host:porta', 'socks5://host:porta', 'http://usuario:senha@host:porta' ou
-        'host:porta:usuario:senha' (formato dos PROXY_xx do .env). Com senha, sobe um repassador local.
+        'host:porta:usuario:senha'. Com senha, sobe um repassador local (ver proxy_local.py).
     entrada: 'cdp' (padrao; paralelo) ou 'sistema' (mouse/teclado reais do Windows; 1 sessao por vez).
     page_enable: liga o dominio Page (eventos de carga/dialogo). Medido sem efeito no detector (ver testes).
     digitacao: 'humana' (padrao; ritmo de pessoa, ~0,2 s por caractere) ou 'rapida' (mesmas teclas sem pausa;
         mais rapido, mas antibot que mede ritmo de digitacao pode notar). Da para trocar em cada
         digitar(..., modo=...) ou mudando nav.digitacao.
+    navegador: 'auto' (padrao: Chrome; se nao houver, Edge), 'chrome' ou 'edge'. exe= tem prioridade.
+    fuso: fuso horario IANA do navegador inteiro (ex.: 'America/Sao_Paulo'); None = o do Windows. Ver _ambiente_fuso.
+    estilo: humano.Estilo (jeito de mexer o mouse e digitar); None = humano.PADRAO (uma pessoa qualquer).
+    saida: so o navegador sai por outra interface: 'modem' (modem 4G USB), 'via:<gateway>' ou um IP local.
+        Nao combina com proxy=. Ver proxy_local.SaidaLocal.
+    identidade: Identidade (identidade.py) que preenche perfil, proxy, idioma, fuso, janela, navegador e estilo.
+        Um argumento passado explicitamente aqui vale mais que o da identidade.
     """
 
-    def __init__(self, perfil: str | None = None, headless: bool = False, janela=(1280, 900), proxy: str | None = None,
+    def __init__(self, perfil: str | None = None, headless: bool = False, janela=None, proxy: str | None = None,
                  exe: str | None = None, args: list[str] | None = None, page_enable: bool = True,
                  idioma: str | None = None, entrada: str = "cdp", posicao: tuple[int, int] | None = None,
-                 foco_emulado: bool | None = None, digitacao: str = "humana"):
+                 foco_emulado: bool | None = None, digitacao: str = "humana", navegador: str | None = None,
+                 fuso: str | None = None, estilo: humano.Estilo | None = None, identidade=None,
+                 saida: str | None = None):
+        if identidade is not None:
+            perfil = perfil or identidade.pasta_perfil
+            proxy = proxy or identidade.proxy_resolvido()
+            idioma = idioma or identidade.idioma
+            fuso = fuso or identidade.fuso
+            janela = janela or identidade.janela
+            posicao = posicao or identidade.posicao
+            navegador = navegador or identidade.navegador
+            estilo = estilo or identidade.estilo
+        self.identidade = identidade
+        self.estilo = estilo or humano.PADRAO
+        self.fuso = fuso
+        janela = tuple(janela or (1280, 900))
         self.digitacao = _modo_digitacao(digitacao)
         if entrada not in ("cdp", "sistema"):
             raise ValueError("entrada deve ser 'cdp' ou 'sistema'")
         if entrada == "sistema" and headless:
             raise ValueError("entrada='sistema' precisa de janela visivel")
-        self.exe = exe or next((c for c in CHROME_PADRAO if os.path.exists(c)), None)
+        self.exe = exe or achar_executavel(navegador or "auto")
         if not self.exe:
-            raise FileNotFoundError("Chrome nao encontrado; passe exe=")
+            raise FileNotFoundError(f"navegador {navegador or 'Chrome/Edge'} nao encontrado; passe exe=")
+        self.eh_edge = "msedge" in os.path.basename(self.exe).lower() or "microsoft-edge" in self.exe.lower()
         self.entrada = entrada
         # no modo sistema o foco e real (a janela precisa estar na frente); no CDP, emulado por padrao
         self.foco_emulado = (entrada == "cdp") if foco_emulado is None else foco_emulado
@@ -1058,14 +1114,14 @@ class Navegador:
         self._temp = perfil is None
         self.perfil = perfil or tempfile.mkdtemp(prefix="hazebrowser_")
         os.makedirs(self.perfil, exist_ok=True)
-        # MEDIDO 24/11/2026 (Chrome 157): com --remote-debugging-port=0 o Chrome liga navigator.webdriver=true;
+        # Medido (Chrome 157): com --remote-debugging-port=0 o Chrome liga navigator.webdriver=true;
         # com uma porta fixa, nao. Por isso sorteamos uma porta livre e passamos o numero.
         porta = _porta_livre()
         cmd = [self.exe, f"--user-data-dir={self.perfil}", f"--remote-debugging-port={porta}", "--no-first-run",
                "--no-default-browser-check", f"--window-size={janela[0]},{janela[1]}"]
         if posicao:
             cmd.append(f"--window-position={posicao[0]},{posicao[1]}")
-        # MEDIDO 24/11 (Chrome 157): janela coberta por outra vira visibilityState=hidden e cada Input.* do CDP leva
+        # Medido (Chrome 157): janela coberta por outra vira visibilityState=hidden e cada Input.* do CDP leva
         # 5 s para responder (o renderer para de desenhar). Com estas flags fica 'visible' e responde na hora;
         # essencial para varias sessoes em paralelo e para nao 'digitar numa pagina oculta' (sinal de robo).
         cmd += ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
@@ -1073,6 +1129,14 @@ class Navegador:
         if headless:
             cmd.append("--headless=new")
         self._repassador = None
+        if saida and proxy:
+            raise ValueError("use proxy= ou saida=, nao os dois")
+        if saida:
+            # so o navegador sai pela interface pedida (ex.: modem 4G); o resto da maquina nao muda de rota
+            self.ip_saida = proxy_local.resolver_saida(saida)
+            self._repassador = proxy_local.SaidaLocal(self.ip_saida)
+            cmd.append(f"--proxy-server={self._repassador.endereco}")
+            cmd.append("--force-webrtc-ip-handling-policy=disable_non_proxied_udp")
         if proxy:
             host, pporta, usuario, senha = proxy_local.separar(proxy)
             if usuario:
@@ -1091,6 +1155,11 @@ class Navegador:
             cmd.append("--no-proxy-server")
         if idioma:                                           # idioma do navegador inteiro (pagina e worker iguais)
             cmd.append(f"--lang={idioma}")
+        if self.eh_edge:
+            # Medido (Edge 158, Windows com conta corporativa): sem isto, 3 de 3 perfis novos ENTRARAM SOZINHOS na
+            # conta do Windows (account_info com 1 conta, sync consentido) e abriram edge://sync-confirmation-dialog.
+            # O perfil automatizado ficaria ligado a conta de trabalho. Com estas flags: 0 contas, sem dialogo (3 de 3).
+            cmd += ["--disable-sync", "--disable-features=msImplicitSignin,msEdgeSyncConsent"]
         # flags extras por maquina, sem mexer no codigo (ex.: no Sandbox a vGPU trava o Chrome; ver testes/sandbox)
         cmd += os.environ.get("HAZE_ARGS_EXTRA", "").split()
         cmd += list(args or []) + ["about:blank"]
@@ -1128,6 +1197,7 @@ class Navegador:
                                             "frame_pai": info.get("parentFrameId")}
             self._abas_por_sessao[s] = aba
             try:
+                self._aplicar_fuso(s)                        # iframe de outro processo tem o proprio relogio
                 aba._auto_attach(s)                          # iframes dentro do iframe
             except Exception:                                # noqa: BLE001
                 pass
@@ -1136,6 +1206,14 @@ class Navegador:
 
     def _aba_de(self, sessao):
         return self._abas_por_sessao.get(sessao)
+
+    def _aplicar_fuso(self, sessao):
+        """Fuso por Emulation.setTimezoneOverride, em cada sessao de pagina e de iframe de outro processo.
+        Medido (Chrome/Edge 158, Windows): a variavel TZ no processo e ignorada (o ICU le o fuso do Windows);
+        so a emulacao muda o fuso. Ela troca o fuso padrao do ICU no processo do renderer, entao pagina e worker
+        dedicado veem o mesmo. So e chamada com fuso= pedido; sem fuso, nada e emulado."""
+        if self.fuso:
+            self.con.chamar("Emulation.setTimezoneOverride", {"timezoneId": self.fuso}, sessao)
 
     def _ao_soltar(self, p, _):
         for aba in set(self._abas_por_sessao.values()):

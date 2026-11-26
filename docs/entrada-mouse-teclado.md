@@ -19,6 +19,22 @@ A amostragem imita um mouse de ~125 Hz (mediana medida 9,4 ms entre pontos).
 (~85 ms), sobreposição (aperta a próxima antes de soltar a anterior), **Shift** apertado um pouco antes da letra
 e solto um pouco depois, pausas maiores depois de espaço e pontuação, e pausas raras "de pensar".
 
+**Estilo (o jeito de cada pessoa).** Todos os números acima ficam num `humano.Estilo`. O `humano.PADRAO` usa as
+faixas largas de "uma pessoa qualquer": cada ação sorteia dentro delas, igual ao comportamento original.
+`Estilo.sortear(semente)` cria o jeito de **uma** pessoa: valores próprios (mais rápida ou mais lenta para
+digitar, mão com mais ou menos tremor, clica mais à esquerda ou mais ao centro...) dentro das faixas do padrão, com
+variação estreita em volta deles. A mesma semente dá sempre o mesmo estilo; é assim que cada `Identidade` mantém o
+mesmo comportamento em todas as sessões. Ver [identidades.md](identidades.md).
+
+```python
+Navegador(estilo=Estilo.sortear(42))     # ou Navegador(identidade=...), que já traz o estilo
+```
+
+**`humano.RAPIDO`** (exportado como `hazebrowser.RAPIDO`) é a ponta rápida dessa mesma faixa, não um estilo à
+parte: mesmos limites de `Estilo.sortear`, só que sempre no lado ágil — uma pessoa rápida e decidida, não um
+atalho que pula pausa. Medido ~20% mais rápido no clique e ~37% na digitação humana, sem diferença de nota nos
+detectores (ver [desempenho.md](desempenho.md)).
+
 ## Modos de digitação
 
 | Modo | Como | Quando usar |

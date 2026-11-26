@@ -4,6 +4,7 @@ Todas as classes e métodos públicos. Importação principal:
 
 ```python
 from hazebrowser import Navegador, Aba, Quadro, Mouse, Teclado, Layout, ErroCDP, Tempo
+from hazebrowser import Identidade, Estilo, coerencia, achar_executavel
 from hazebrowser import recaptcha, turnstile, proxy_local
 ```
 
@@ -14,28 +15,34 @@ fechado. Coordenadas de clique são em pixels da janela. Tempos (`timeout`) são
 
 ## `Navegador`
 
-Abre o Chrome instalado com porta de depuração e o controla por CDP.
+Abre o Chrome (ou o Edge) instalado com porta de depuração e o controla por CDP.
 
 ```python
-Navegador(perfil=None, headless=False, janela=(1280, 900), proxy=None, exe=None,
+Navegador(perfil=None, headless=False, janela=None, proxy=None, exe=None,
           args=None, page_enable=True, idioma=None, entrada="cdp", posicao=None,
-          foco_emulado=None, digitacao="humana")
+          foco_emulado=None, digitacao="humana", navegador=None, fuso=None,
+          estilo=None, identidade=None, saida=None)
 ```
 
 | Parâmetro | Significado |
 |---|---|
 | `perfil` | pasta de perfil persistente; `None` = temporária, apagada ao fechar |
 | `headless` | `True` abre sem janela (**detectável**; ver docs/headless-e-vm.md). Incompatível com `entrada="sistema"` |
-| `janela` | `(largura, altura)` da janela real (não é emulação) |
+| `janela` | `(largura, altura)` da janela real (não é emulação); `None` = `(1280, 900)` |
 | `proxy` | `"host:porta:usuario:senha"`, `"http://usuario:senha@host:porta"`, `"http://host:porta"` ou `"socks5://host:porta"` |
-| `exe` | caminho do `chrome.exe`; `None` procura nos locais padrão |
-| `args` | lista de flags extras do Chrome |
+| `saida` | prende só o navegador a outra interface de rede: `"modem"`, `"via:<gateway>"` ou um IP local. Não combina com `proxy`. Ver [proxy.md](proxy.md) |
+| `exe` | caminho do executável; tem prioridade sobre `navegador` |
+| `navegador` | `"auto"` (padrão: Chrome; se não houver, Edge), `"chrome"` ou `"edge"` |
+| `args` | lista de flags extras do navegador |
 | `page_enable` | liga o domínio `Page` (eventos de carga/diálogo). Medido sem efeito no detector |
 | `idioma` | idioma do navegador inteiro (`--lang`) |
+| `fuso` | fuso IANA (`"America/New_York"`) por `Emulation.setTimezoneOverride` em cada página e iframe; `None` = o do Windows, nada emulado. Ver [identidades.md](identidades.md) |
 | `entrada` | `"cdp"` (padrão, paralelo) ou `"sistema"` (mouse/teclado reais do Windows) |
 | `posicao` | `(x, y)` da janela na tela (espalhar várias) |
 | `foco_emulado` | `None` = emulado no modo CDP, real no modo sistema |
 | `digitacao` | `"humana"` (padrão) ou `"rapida"` |
+| `estilo` | `Estilo` (jeito de mexer e digitar); `None` = `humano.PADRAO` |
+| `identidade` | `Identidade`: preenche perfil, proxy, idioma, fuso, janela, posição, navegador e estilo. Argumento passado explicitamente vale mais |
 
 Atributos e métodos:
 
@@ -46,6 +53,9 @@ Atributos e métodos:
 | `nav.cookies(dominio_contem="") -> list[dict]` | cookies do navegador, filtrados por domínio |
 | `nav.user_agent() -> str` | o user-agent real do Chrome |
 | `nav.digitacao` | modo de digitação atual (dá para trocar: `nav.digitacao = "rapida"`) |
+| `nav.estilo` | o `Estilo` em uso (dá para trocar entre ações) |
+| `nav.eh_edge` | `True` se o executável é o Edge |
+| `nav.identidade` | a `Identidade` usada, ou `None` |
 | `nav.fechar()` | fecha o Chrome, o websocket, o repassador de proxy e o perfil temporário |
 | `with Navegador() as nav:` | fecha tudo automaticamente ao sair |
 
@@ -218,6 +228,56 @@ Resultados de `clicar_caixinha`: `ok`, `ok_audio`, `imagens` (sem transcritor), 
 | `proxy_local.Repassador(host, porta, usuario, senha)` | sobe o repassador local; `.endereco` = `http://127.0.0.1:<porta>`; `.fechar()` encerra |
 
 Normalmente você não usa isto direto: passe `proxy=` ao `Navegador` e ele cuida do repassador.
+
+---
+
+## Identidades
+
+Visão geral e medições em [identidades.md](identidades.md).
+
+### `Identidade`
+
+```python
+Identidade(nome, raiz=raiz_padrao(), navegador="auto", proxy=None, idioma=None, fuso=None,
+           janela=None, posicao=None, semente=0, criada_em="")
+```
+
+| Membro | Descrição |
+|---|---|
+| `Identidade.carregar_ou_criar(nome, raiz=None, **campos)` | carrega; se não existir, cria (sorteia `semente` e `janela`) e salva. Campos passados que mudaram são atualizados; `semente` e `janela` nunca mudam por aqui |
+| `Identidade.criar(nome, raiz=None, **campos)` | cria e salva (erro se já existir) |
+| `Identidade.carregar(nome, raiz=None)` | lê `<raiz>/<nome>/identidade.json` |
+| `Identidade.listar(raiz=None) -> list[str]` | nomes das identidades salvas |
+| `ident.salvar()` | grava o JSON |
+| `ident.estilo` | `Estilo.sortear(semente)` |
+| `ident.pasta_perfil` | `<raiz>/<nome>/perfil` (perfil persistente do navegador) |
+| `ident.proxy_resolvido()` | o proxy real; `"env:PROXY_07"` vira o valor da variável de ambiente |
+
+`raiz` padrão: variável `HAZE_IDENTIDADES` ou `~/.hazebrowser/identidades`. Prefira `proxy="env:VARIAVEL"`
+para a senha não ficar no JSON.
+
+### `Estilo` (`humano.Estilo`)
+
+| Membro | Descrição |
+|---|---|
+| `humano.PADRAO` (`hazebrowser.PADRAO`) | uma pessoa qualquer: faixas largas, igual ao comportamento anterior às identidades |
+| `humano.RAPIDO` (`hazebrowser.RAPIDO`) | a ponta rápida da mesma faixa de `sortear()` (nunca além dela): uma pessoa ágil e decidida, não um atalho. ~20% mais rápido no clique, ~37% na digitação humana; sem diferença de nota nos detectores medidos (ver [desempenho.md](desempenho.md)) |
+| `Estilo.sortear(semente)` | o jeito de uma pessoa: valores próprios dentro das faixas do padrão, determinístico pela semente |
+| `Estilo.rapido()` | gera `RAPIDO` (fixo, sem semente) |
+| `estilo.resumo() -> dict` | todos os parâmetros |
+
+### `coerencia`
+
+| Função | Descrição |
+|---|---|
+| `coerencia.verificar(nav, consultar_saida=True, pais=None) -> dict` | compara fuso e idioma com o país do IP de saída. `{"ok", "problemas", "avisos", "pais", "saida", "ambiente"}` |
+| `coerencia.saida(nav) -> dict` | IP e país de saída (abre `cloudflare.com/cdn-cgi/trace` numa aba nova, pelo mesmo proxy) |
+| `coerencia.ambiente(aba) -> dict` | fuso, deslocamento e idiomas que a página vê |
+| `coerencia.PAISES` | tabela país → idiomas e fusos esperados (amplie conforme precisar) |
+
+### `achar_executavel(navegador="auto") -> str | None`
+
+Caminho do Chrome/Edge instalado (`"auto"`: Chrome e, se não houver, Edge).
 
 ---
 

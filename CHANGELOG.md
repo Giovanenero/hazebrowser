@@ -1,5 +1,33 @@
 # Changelog
 
+## Não lançado
+
+### Adicionado
+
+- `Identidade` (`identidade.py`): perfil, proxy (`"env:VAR"`), idioma, fuso, janela, navegador e estilo
+  guardados por identidade. `Navegador(identidade=...)`. Ver [docs/identidades.md](docs/identidades.md).
+- `humano.Estilo`: o jeito de mexer e digitar vira parâmetro. `Estilo.sortear(semente)` dá o jeito de uma
+  pessoa; `humano.RAPIDO` é a ponta rápida da mesma faixa (ver [docs/desempenho.md](docs/desempenho.md));
+  `humano.PADRAO` mantém o comportamento anterior.
+- `Navegador(navegador="auto"|"chrome"|"edge")`: suporte ao Edge, usado quando não há Chrome.
+- `Navegador(fuso=...)`: fuso por `Emulation.setTimezoneOverride` em páginas e iframes.
+- `Navegador(saida=...)` / `proxy_local.SaidaLocal`: prende só o navegador a outra interface de rede, sem
+  mudar a rota do resto da máquina.
+- `coerencia.verificar`: compara fuso e idioma com o país do IP de saída.
+- Testes: `t_identidades.py`; `t_bateria_sites.py` e `t_fingerprint_scan.py` aceitam `--navegador`, `--fuso`,
+  `--idioma`, `--semente`.
+- Licença MIT (`LICENSE`) e metadados de publicação no `pyproject.toml`.
+
+### Corrigido
+
+- `t_funcional.py`: o teste do `<select>` esperava um valor que a página não tem mais.
+
+### Desempenho
+
+- `_estavel()` e os intervalos de polling internos (`esperar`, `esperar_carga`, `Aba.quadro`) encolhidos —
+  burocracia de CDP invisível ao site, sem efeito na qualidade da detecção. Detalhes e medições em
+  [docs/desempenho.md](docs/desempenho.md).
+
 ## 0.1.0 — 2026-11-26
 
 Primeira versão como repositório próprio (extraída do protótipo `MOTOR_CDP`).

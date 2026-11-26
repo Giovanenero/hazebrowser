@@ -31,12 +31,14 @@ um conjunto de regras — cada uma medida contra detectores reais (ver [docs/ant
 ## Instalação
 
 ```bash
-pip install -e .
+pip install hazebrowser
 # opcional: desafio de áudio do reCAPTCHA
-pip install -e ".[audio]"
+pip install "hazebrowser[audio]"
 ```
 
-Requisitos: Python 3.10+, Google Chrome instalado, Windows (o modo de entrada pelo sistema operacional e o layout
+Para desenvolver a partir do código-fonte: `pip install -e .` na raiz do repositório.
+
+Requisitos: Python 3.10+, Google Chrome ou Microsoft Edge instalado, Windows (o modo de entrada pelo sistema operacional e o layout
 real de teclado usam a API do Windows; o modo CDP funciona em qualquer SO, com o layout caindo no americano fora
 do Windows).
 
@@ -77,13 +79,37 @@ digitação pode notar a rápida. Ver [docs/entrada-mouse-teclado.md](docs/entra
 ## Proxy com usuário e senha
 
 ```python
-Navegador(proxy="host:porta:usuario:senha")      # formato dos PROXY_xx de um .env
+Navegador(proxy="host:porta:usuario:senha")      # ex.: "proxy.exemplo.com:8080:usuario:senha123"
 Navegador(proxy="http://usuario:senha@host:porta")
 ```
 
 O Chrome não aceita senha na flag de proxy; o motor sobe um repassador local em `127.0.0.1` que injeta a senha,
 sem interceptar as requisições da página. Com proxy, o WebRTC fica restrito ao proxy (não vaza o IP real).
 Ver [docs/proxy.md](docs/proxy.md).
+
+## Identidades (várias pessoas na mesma máquina)
+
+```python
+from hazebrowser import Identidade, Navegador, coerencia
+
+ident = Identidade.carregar_ou_criar("cliente_07", proxy="env:PROXY_07", idioma="pt-BR", fuso="America/Sao_Paulo")
+with Navegador(identidade=ident) as nav:
+    coerencia.verificar(nav)          # o fuso e o idioma batem com o país do IP?
+```
+
+Cada identidade guarda o próprio perfil, proxy, idioma, fuso, janela, navegador (Chrome ou Edge) e o **jeito de
+mexer e digitar**, sempre igual entre as sessões dela e diferente das outras. Nada do fingerprint é falsificado;
+por isso o hardware (canvas, WebGL, fontes) continua o mesmo entre identidades da mesma máquina. Medições em
+[docs/identidades.md](docs/identidades.md).
+
+## Chrome ou Edge
+
+```python
+Navegador(navegador="auto")   # padrão: Chrome; se não houver, Edge (vem em todo Windows)
+Navegador(navegador="edge")
+```
+
+O Edge passa nos mesmos detectores. Sem flags ele entra sozinho na conta do Windows; o motor impede isso.
 
 ## Captchas
 
@@ -106,6 +132,7 @@ MP3 pelo próprio frame e chama `transcrever(mp3_bytes) -> texto`. O transcritor
 | [docs/referencia-api.md](docs/referencia-api.md) | **todas as classes e métodos**, com assinatura e descrição |
 | [docs/entrada-mouse-teclado.md](docs/entrada-mouse-teclado.md) | planos humanos, modos de digitação, as duas saídas |
 | [docs/anti-deteccao.md](docs/anti-deteccao.md) | as regras do motor, cada uma medida |
+| [docs/identidades.md](docs/identidades.md) | identidades, estilo por pessoa, fuso, coerência IP × fuso, Edge |
 | [docs/proxy.md](docs/proxy.md) | o repassador local, formatos, WebRTC |
 | [docs/captchas.md](docs/captchas.md) | Turnstile e reCAPTCHA v2 (caixinha + áudio) |
 | [docs/paralelo.md](docs/paralelo.md) | várias sessões ao mesmo tempo, limites |
@@ -122,6 +149,7 @@ MP3 pelo próprio frame e chama `transcrever(mp3_bytes) -> texto`. O transcritor
 | `testes/t_bateria_sites.py` | deviceandbrowserinfo, Sannysoft, CreepJS, BrowserScan, BotD |
 | `testes/t_headless_identidade.py` | o que muda entre janela e headless |
 | `testes/t_recaptcha_audio.py` | demonstração do reCAPTCHA do Google: caixinha + áudio |
+| `testes/t_identidades.py` | estilo por identidade (constante e distinguível) e coerência IP × fuso × idioma |
 | `testes/laboratorio/` | comparação CDP × Windows evento a evento, métricas de comportamento |
 | `testes/sandbox/` | rodar a bateria dentro do Windows Sandbox |
 
@@ -141,4 +169,10 @@ Em [exemplos/](exemplos/): uso básico, várias sessões em paralelo e reCAPTCHA
 
 ## Licença
 
-Uso interno. Defina uma licença antes de distribuir fora da organização.
+MIT — ver [LICENSE](LICENSE).
+
+## Aviso legal
+
+Esta biblioteca automatiza o próprio Chrome/Edge instalado na máquina, com clique e digitação reais; ela não
+contorna autenticação, não resolve captcha com serviço de terceiros e não explora vulnerabilidade de software. O
+uso é de responsabilidade de quem a executa: respeite os termos de uso de cada site e a legislação aplicável.

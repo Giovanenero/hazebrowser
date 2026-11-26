@@ -17,7 +17,7 @@ Chrome ──> 127.0.0.1:<porta livre> (repassador, sem senha) ──> proxy de 
 ## Uso
 
 ```python
-Navegador(proxy="host:porta:usuario:senha")        # formato dos PROXY_xx de um .env
+Navegador(proxy="host:porta:usuario:senha")        # ex.: "proxy.exemplo.com:8080:usuario:senha123"
 Navegador(proxy="http://usuario:senha@host:porta")
 Navegador(proxy="http://host:porta")               # sem senha: vai direto na flag do Chrome
 Navegador(proxy="socks5://host:porta")
@@ -33,6 +33,21 @@ Formatos aceitos por `proxy_local.separar`:
 Com proxy, o motor adiciona `--force-webrtc-ip-handling-policy=disable_non_proxied_udp`. Sem isso, o WebRTC
 (STUN por UDP) mostraria o IP **real** ao lado do IP do proxy — e IP divergente é um sinal clássico de proxy em
 antibot.
+
+## Saída por outra interface de rede
+
+Para prender só o navegador a uma interface específica (por exemplo, um modem 4G USB), sem mudar a rota do
+resto da máquina:
+
+```python
+Navegador(saida="modem")           # interface cujo gateway é 192.168.100.1 (ou HAZE_MODEM_GATEWAY)
+Navegador(saida="via:192.168.8.1") # qualquer outro gateway
+Navegador(saida="10.0.0.5")        # IP local da interface, direto
+```
+
+Não combina com `proxy=`. Funciona como o repassador de proxy, mas sem proxy de cima: cada conexão do
+navegador é aberta presa a esse IP local (`socket.create_connection(..., source_address=(ip, 0))`); o Windows
+roteia pela interface dona desse IP. Ver `proxy_local.SaidaLocal`.
 
 ## Rede corporativa (WPAD)
 

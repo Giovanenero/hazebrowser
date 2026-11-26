@@ -14,6 +14,8 @@ BotD) e contra antibots em produção (Cloudflare Turnstile, reCAPTCHA).
 | Flags contra janela coberta | coberta, a página fica `hidden` e cada evento do CDP leva ~5 s |
 | Foco emulado no modo CDP | digitar numa página sem foco (`document.hasFocus()` falso) não acontece com gente |
 | WebRTC restrito ao proxy (quando há proxy) | IP do WebRTC diferente do IP de saída é sinal clássico de proxy |
+| Fuso só emulado quando pedido (`fuso=`), e coerente com o IP | a variável `TZ` não funciona no Windows; a emulação passou nos 5 detectores e ficou igual em página, iframe e worker, mas fuso de outro país custa +15 no fingerprint-scan ([identidades.md](identidades.md)) |
+| Edge sempre com `--disable-sync` e sem login implícito | sem isso, o Edge entra sozinho na conta do Windows (3 de 3 perfis novos) |
 
 ## O mundo isolado
 

@@ -34,7 +34,7 @@ with Navegador() as nav:
     def selecionar():
         aba.selecionar("#tipo", texto="Opção A")
         v = aba.valor("#tipo")
-        return v == "prc" and aba.principal.atributo("#tipo", "data-trusted") == "true", v
+        return v == "a" and aba.principal.atributo("#tipo", "data-trusted") == "true", v
 
     def arquivo():
         p = os.path.join(tempfile.gettempdir(), "hazebrowser_teste.txt")

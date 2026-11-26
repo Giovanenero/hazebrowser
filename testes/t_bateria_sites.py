@@ -2,6 +2,7 @@
 
 Cada site: abre, mexe o mouse e rola como quem le, espera o veredito e extrai o resultado do texto da pagina.
 Uso: python testes/t_bateria_sites.py [--entrada cdp|sistema] [--so nome] [--saida arquivo.json]
+       [--navegador chrome|edge] [--fuso America/New_York] [--idioma en-US] [--semente N]
 """
 import argparse
 import json
@@ -11,7 +12,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from hazebrowser import Navegador  # noqa: E402
+from hazebrowser import Estilo, Navegador  # noqa: E402
 
 
 def ler_como_gente(aba, segundos=4):
@@ -88,13 +89,18 @@ def main():
     ap.add_argument("--so")
     ap.add_argument("--headless", action="store_true")
     ap.add_argument("--saida")
+    ap.add_argument("--navegador", default="auto", choices=["auto", "chrome", "edge"])
+    ap.add_argument("--fuso")
+    ap.add_argument("--idioma")
+    ap.add_argument("--semente", type=int, help="estilo de uma identidade (humano.Estilo.sortear)")
     a = ap.parse_args()
     res = {}
     for nome, f in SITES.items():
         if a.so and nome != a.so:
             continue
         try:
-            with Navegador(entrada=a.entrada, headless=a.headless) as nav:
+            with Navegador(entrada=a.entrada, headless=a.headless, navegador=a.navegador, fuso=a.fuso,
+                           idioma=a.idioma, estilo=Estilo.sortear(a.semente) if a.semente else None) as nav:
                 res[nome] = f(nav.aba)
         except Exception as e:                               # noqa: BLE001
             res[nome] = {"erro": f"{type(e).__name__}: {e}"[:300]}

@@ -17,6 +17,8 @@ Navegador  ── abre o chrome.exe com uma porta de depuração sorteada
 |---|---|
 | `hazebrowser/nucleo.py` | `Conexao`, `Navegador`, `Aba`, `Quadro`, `Mouse`, `Teclado`, saídas `SaidaCDP` e `SaidaSistema` |
 | `hazebrowser/humano.py` | gera os **planos** de movimento e digitação (pontos e tempos); não executa nada |
+| `hazebrowser/identidade.py` | `Identidade`: perfil, proxy, idioma, fuso, janela, navegador e semente do estilo, salvos em JSON |
+| `hazebrowser/coerencia.py` | confere fuso e idioma contra o país do IP de saída |
 | `hazebrowser/teclado.py` | layout real do teclado do Windows (ABNT2 etc.): cada caractere vira as teclas físicas certas |
 | `hazebrowser/sistema.py` | entrada pelo Windows (`SendInput`): cursor e teclado reais |
 | `hazebrowser/proxy_local.py` | repassador local para proxy com usuário e senha |
@@ -52,6 +54,8 @@ Variáveis de ambiente, para ajustar por máquina sem mexer no código:
   corporativa, onde o proxy pede login de domínio.
 - `HAZE_ARGS_EXTRA="..."`: flags extras do Chrome (ex.: no Windows Sandbox,
   `--force_low_power_gpu --disable-gpu-compositing` destrava a vGPU).
+- `HAZE_MODEM_GATEWAY`: gateway do modem 4G usado por `Navegador(saida="modem")`, se for diferente do padrão
+  (`192.168.100.1`, comum em modems 4G/LTE USB). Ver [proxy.md](proxy.md).
 
 ## Aba — uma página
 
